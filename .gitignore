@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+.venv/
+venv/
+venv-*/
+env/
+.gitignore_old/
+
+# AI model/cache
+.hf_cache/
+.hf_cache_live/
+.hf_cache_v2/
+
+# Uploaded/generated images
+uploads/*
+sorted_images/*
+
+# Databases
+*.db
+*.db-journal
+
+# Temporary files
+*.tmp
+
+# IDE
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db

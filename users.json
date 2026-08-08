@@ -1,0 +1,9 @@
+[
+  {
+    "id": 1,
+    "username": "Piyush5525",
+    "password_hash": "scrypt:32768:8:1$LO8GgnTqy9DufPQt$f2ca8090efe02ee4b8c129a15036b680d0c844ef21f8b46abad39799080f192dc21abfbb7625e80574bf127f579fe2a375bdd3cf4943a3a9175d886d0af92d67",
+    "role": "admin",
+    "created_at": "2026-04-08T04:38:14"
+  }
+]
