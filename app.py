@@ -622,7 +622,7 @@ def load_logged_in_user() -> None:
 
 @app.context_processor
 def inject_auth_context() -> dict:
-    return {"current_user": g.get("user")}
+    return {"current_user": g.get("user"), "current_year": datetime.utcnow().year}
 
 
 @app.errorhandler(RequestEntityTooLarge)

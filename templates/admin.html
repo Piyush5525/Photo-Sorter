@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% block title %}Admin{% endblock %}
+
+{% block content %}
+<div class="page">
+  <div class="container">
+
+    <div class="page-head" data-reveal>
+      <span class="eyebrow"><span class="dot"></span> Administration</span>
+      <h1>Platform overview</h1>
+      <p>Accounts, sorting activity, named-person profiles, and a full audit trail — all in one place.</p>
+    </div>
+
+    <!-- ===== Top metrics ===== -->
+    <div class="grid cols-4">
+      <div class="stat" data-reveal>
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg></span>
+        <div class="label">Accounts</div>
+        <div class="value"><span class="num" data-count="{{ user_counts.total }}">0</span></div>
+        <div class="sub">{{ user_counts.admins }} admin · {{ user_counts.users }} user</div>
+      </div>
+      <div class="stat" data-reveal>
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l5-5 4 4 5-5 4 4"/></svg></span>
+        <div class="label">Images sorted</div>
+        <div class="value"><span class="num" data-count="{{ total_images }}">0</span></div>
+        <div class="sub">top: {{ admin_metrics.top_category.category.replace('_', ' ') }}</div>
+      </div>
+      <div class="stat" data-reveal>
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M3 12h18"/></svg></span>
+        <div class="label">Recent uploads</div>
+        <div class="value"><span class="num" data-count="{{ admin_metrics.uploads_last_20 }}">0</span></div>
+        <div class="sub">last 20 log entries</div>
+      </div>
+      <div class="stat" data-reveal>
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6"/><path d="M10 14L21 3"/><path d="M21 14v7H3V3h7"/></svg></span>
+        <div class="label">Logins</div>
+        <div class="value"><span class="num" data-count="{{ admin_metrics.logins_last_20 }}">0</span></div>
+        <div class="sub">{{ admin_metrics.duplicate_count }} dupes · {{ admin_metrics.person_match_count }} matches</div>
+      </div>
+    </div>
+
+    <div class="grid section" style="grid-template-columns: 1fr 1fr;">
+      <!-- ===== Create account ===== -->
+      <div class="card glow" data-reveal>
+        <div class="card-head"><div><h2>Create account</h2><p class="hint">Provision a user or admin login.</p></div></div>
+        <form method="post" class="stack">
+          <div class="form-row">
+            <div class="field" style="margin:0">
+              <label for="username">Login ID</label>
+              <input class="input" type="text" id="username" name="username" minlength="3" placeholder="min 3 chars" required />
+            </div>
+            <div class="field" style="margin:0">
+              <label for="password">Password</label>
+              <div class="pw-wrap">
+                <input class="input" type="password" id="password" name="password" minlength="6" placeholder="min 6 chars" required />
+                <button type="button" class="pw-toggle" aria-label="Show password"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              </div>
+            </div>
+          </div>
+          <div class="field" style="margin:0;max-width:200px">
+            <label for="role">Role</label>
+            <select class="select" id="role" name="role">
+              <option value="user">User</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          <button class="btn btn-primary btn-sm" type="submit" style="align-self:flex-start">Create account</button>
+        </form>
+      </div>
+
+      <!-- ===== RBAC ===== -->
+      <div class="card" data-reveal>
+        <div class="card-head"><h2>Role permissions</h2></div>
+        <div class="stack">
+          {% for r in rbac_summary %}
+          <div style="padding:1rem;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface-2)">
+            <span class="role-tag {{ 'admin' if r.role == 'admin' }}">{{ r.role }}</span>
+            <div style="font-weight:650;margin-top:0.5rem">{{ r.scope }}</div>
+            <p class="muted text-sm" style="margin:0.25rem 0 0">{{ r.permissions }}</p>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== Category breakdown ===== -->
+    <div class="card section" data-reveal>
+      <div class="card-head"><h2>Category distribution</h2></div>
+      {% if total_images %}
+      <div class="cat-list">
+        {% for row in category_breakdown %}
+        <div class="cat-row">
+          <div class="cat-top">
+            <span class="cat-name">{{ row.category.replace('_', ' ') }}</span>
+            <span class="cat-count">{{ row.count }} · {{ row.percent }}%</span>
+          </div>
+          <div class="bar"><i data-pct="{{ row.percent }}"></i></div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty">No images sorted yet.</div>
+      {% endif %}
+    </div>
+
+    <!-- ===== Users table ===== -->
+    <div class="card section" data-reveal>
+      <div class="card-head">
+        <div><h2>Accounts</h2><p class="hint">{{ users|length }} of {{ all_users|length }} shown</p></div>
+      </div>
+      <form method="get" class="input-group" style="margin-bottom:1rem">
+        <input class="input" type="text" name="user_search" value="{{ user_query }}" placeholder="Search username / role…" />
+        <select class="select" name="user_role" style="max-width:160px">
+          <option value="all" {{ 'selected' if user_role == 'all' }}>All roles</option>
+          <option value="admin" {{ 'selected' if user_role == 'admin' }}>Admins</option>
+          <option value="user" {{ 'selected' if user_role == 'user' }}>Users</option>
+        </select>
+        <button class="btn btn-sm" type="submit">Filter</button>
+        {% if user_query or user_role != 'all' %}<a class="btn btn-ghost btn-sm" href="{{ url_for('admin_dashboard') }}">Clear</a>{% endif %}
+      </form>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>ID</th><th>Username</th><th>Role</th><th>Created</th></tr></thead>
+          <tbody>
+            {% for u in users %}
+            <tr>
+              <td class="mono">{{ u.id }}</td>
+              <td><span class="avatar" style="width:24px;height:24px;font-size:.68rem;display:inline-grid;vertical-align:middle;margin-right:.5rem">{{ u.username[:2]|upper }}</span>{{ u.username }}</td>
+              <td><span class="role-tag {{ 'admin' if u.role == 'admin' }}">{{ u.role }}</span></td>
+              <td class="muted text-sm">{{ u.created_at }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="muted" style="text-align:center;padding:2rem">No accounts match your filter.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ===== Named person profiles ===== -->
+    <div class="card section" data-reveal>
+      <div class="card-head"><div><h2>Named-person profiles</h2><p class="hint">Match threshold ≥ {{ '%.2f'|format(named_person_threshold) }}</p></div></div>
+      {% if person_profiles %}
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Person</th><th>Owner</th><th>Slug</th><th>Created</th></tr></thead>
+          <tbody>
+            {% for p in person_profiles %}
+            <tr>
+              <td>{{ p.person_name }}</td>
+              <td class="muted">{{ p.owner_username }}</td>
+              <td class="mono">{{ p.person_slug }}</td>
+              <td class="muted text-sm">{{ p.created_at }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty">No named people saved yet.</div>
+      {% endif %}
+    </div>
+
+    <!-- ===== Audit log ===== -->
+    <div class="card section" data-reveal>
+      <div class="card-head"><div><h2>Audit log</h2><p class="hint">Most recent {{ audit_logs|length }} entries</p></div></div>
+      <form method="get" class="input-group" style="margin-bottom:1rem">
+        <input class="input" type="text" name="audit_search" value="{{ audit_query }}" placeholder="Search actor / target / details…" />
+        <select class="select" name="audit_action" style="max-width:180px">
+          <option value="all" {{ 'selected' if audit_action == 'all' }}>All actions</option>
+          {% for a in audit_actions %}
+          <option value="{{ a }}" {{ 'selected' if audit_action == a }}>{{ a }}</option>
+          {% endfor %}
+        </select>
+        <button class="btn btn-sm" type="submit">Filter</button>
+        {% if audit_query or audit_action != 'all' %}<a class="btn btn-ghost btn-sm" href="{{ url_for('admin_dashboard') }}">Clear</a>{% endif %}
+      </form>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Time</th><th>Action</th><th>Actor</th><th>Target</th><th>Details</th></tr></thead>
+          <tbody>
+            {% for log in audit_logs %}
+            <tr>
+              <td class="mono text-sm">{{ log.timestamp }}</td>
+              <td><span class="badge">{{ log.action.replace('_', ' ') }}</span></td>
+              <td>{{ log.actor }}</td>
+              <td class="muted">{{ log.target or '—' }}</td>
+              <td class="muted text-sm">{{ log.details or '—' }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="muted" style="text-align:center;padding:2rem">No log entries match your filter.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

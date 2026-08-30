@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Create account{% endblock %}
+{% block chrome %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <aside class="auth-aside">
+    <div class="auth-orbits"><span></span><span></span></div>
+    <a class="brand" href="{{ url_for('index') }}">
+      <span class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="8.5" cy="9" r="1.6" /><path d="M5 18l4.5-5 3 3L17 10l3 4" />
+        </svg>
+      </span>
+      <span>Photo<span style="opacity:.7">Sorter</span></span>
+    </a>
+    <h1>Set up your sorting workspace.</h1>
+    <p>Create a free account to start uploading photos. Your images are processed on the server and organized into folders you can browse from the dashboard.</p>
+    <ul class="auth-feature-list">
+      <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span> Batch upload up to {{ 200 }} MB per request</li>
+      <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span> Save named people from a single reference photo</li>
+      <li><span class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span> Live category counts and recent gallery</li>
+    </ul>
+  </aside>
+
+  <section class="auth-main">
+    <div class="auth-card">
+      <a class="brand" href="{{ url_for('index') }}">
+        <span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="8.5" cy="9" r="1.6" /><path d="M5 18l4.5-5 3 3L17 10l3 4" /></svg></span>
+        <span>PhotoSorter</span>
+      </a>
+      <div class="card card--pad-lg glow">
+        <h2>Create your account</h2>
+        <p class="sub">Takes a few seconds. No email required.</p>
+        <form method="post" novalidate>
+          <div class="field">
+            <label for="username">Login ID <span class="req">*</span></label>
+            <input class="input" type="text" id="username" name="username" autocomplete="username" placeholder="at least 3 characters" minlength="3" required autofocus />
+          </div>
+          <div class="field">
+            <label for="password">Password <span class="req">*</span></label>
+            <div class="pw-wrap">
+              <input class="input" type="password" id="password" name="password" autocomplete="new-password" placeholder="at least 6 characters" minlength="6" required />
+              <button type="button" class="pw-toggle" aria-label="Show password">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="confirm_password">Confirm password <span class="req">*</span></label>
+            <div class="pw-wrap">
+              <input class="input" type="password" id="confirm_password" name="confirm_password" autocomplete="new-password" placeholder="repeat your password" minlength="6" required />
+              <button type="button" class="pw-toggle" aria-label="Show password">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-block" type="submit">Create account</button>
+        </form>
+      </div>
+      <p class="auth-alt">Already have an account? <a href="{{ url_for('login') }}">Sign in</a></p>
+    </div>
+  </section>
+</div>
+{% endblock %}

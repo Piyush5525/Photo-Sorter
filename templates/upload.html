@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+{% block title %}Workspace{% endblock %}
+
+{% block content %}
+<div class="page">
+  <div class="container">
+
+    <div class="page-head" data-reveal>
+      <span class="eyebrow"><span class="dot"></span> Sorting workspace</span>
+      <h1>Upload &amp; auto-sort your photos</h1>
+      <p>Drop images below. Each file is checked for duplicates, matched against your named people, then classified by the CLIP model into a category folder.</p>
+      {% if not model_ready %}
+      <div class="hint-box" style="margin-top:1rem;border-color:var(--warn);color:var(--warn)">
+        ⚠ The AI model isn't loaded yet — new uploads will land in <strong>others</strong> until it finishes downloading (needs internet on first run).
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- ===== Stats ===== -->
+    <div class="grid cols-4 section" style="margin-top:0">
+      <div class="stat" data-reveal>
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l5-5 4 4 5-5 4 4"/></svg></span>
+        <div class="label">Total sorted</div>
+        <div class="value"><span class="num" data-count="{{ total_images or 0 }}">0</span></div>
+        <div class="sub">images in your library</div>
+      </div>
+      {% set duplicate_ct = (dashboard_counts | selectattr('category', 'equalto', 'duplicates') | map(attribute='count') | first) or 0 %}
+      {% set person_ct = (dashboard_counts | selectattr('category', 'equalto', 'person_match') | map(attribute='count') | first) or 0 %}
+      <div class="stat" data-reveal>
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg></span>
+        <div class="label">Duplicates</div>
+        <div class="value"><span class="num" data-count="{{ duplicate_ct }}">0</span></div>
+        <div class="sub">near-identical set aside</div>
+      </div>
+      <div class="stat" data-reveal>
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 14 0v1"/></svg></span>
+        <div class="label">Person matches</div>
+        <div class="value"><span class="num" data-count="{{ person_ct }}">0</span></div>
+        <div class="sub">reference-photo hits</div>
+      </div>
+      <div class="stat" data-reveal>
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.4H22l-6 4.4 2.3 7.4L12 16.8 5.7 21.2 8 13.8l-6-4.4h7.6z"/></svg></span>
+        <div class="label">Named people</div>
+        <div class="value"><span class="num" data-count="{{ named_total_images or 0 }}">0</span></div>
+        <div class="sub">{{ named_profiles|length }} profile(s)</div>
+      </div>
+    </div>
+
+    <div class="grid section" style="grid-template-columns: 1.4fr 1fr;">
+      <!-- ===== Upload card ===== -->
+      <div class="card card--pad-lg glow" data-reveal>
+        <div class="card-head">
+          <div>
+            <h2>New upload</h2>
+            <p class="hint">Supported: JPG, PNG, WEBP, GIF, BMP, TIFF, HEIC · max {{ max_upload_mb }} MB total</p>
+          </div>
+        </div>
+
+        <form id="upload-form" method="post" action="{{ url_for('upload') }}" enctype="multipart/form-data">
+          <label class="dropzone" id="dropzone" for="file-input">
+            <span class="dz-ico">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13"/><path d="M7 8l5-5 5 5"/><path d="M5 21h14"/></svg>
+            </span>
+            <h3>Drag &amp; drop images here</h3>
+            <p>or click to browse · <span data-dz-count class="muted"></span></p>
+            <input type="file" id="file-input" name="files" accept="image/*" multiple required />
+          </label>
+          <div id="thumbs" class="thumbs"></div>
+
+          <hr class="divider" />
+
+          <div class="field">
+            <label for="ref-input">Optional — match a person in this batch</label>
+            <p class="help" style="margin-top:-0.15rem;margin-bottom:0.6rem">
+              Upload one clear reference photo. Images scoring ≥ {{ '%.2f'|format(person_match_threshold) }} similarity move to <span class="badge brand">person_match</span>.
+            </p>
+            <label class="dropzone" id="ref-dropzone" for="ref-input" style="padding:1.5rem 1rem">
+              <span class="dz-ico" style="width:44px;height:44px;border-radius:12px">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 14 0v1"/></svg>
+              </span>
+              <p style="margin:0">
+                {% if reference_image_name %}Current: <strong>{{ reference_image_name }}</strong> — <span class="muted">drop a new one to replace</span>{% else %}Drop or click to add a reference photo{% endif %}
+              </p>
+              <input type="file" id="ref-input" name="person_reference" accept="image/*" />
+            </label>
+            <div id="ref-thumbs" class="thumbs"></div>
+          </div>
+
+          <div class="upload-progress" id="upload-progress"><i></i></div>
+          <button class="btn btn-primary btn-block" type="submit" style="margin-top:1rem">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+            Sort images
+          </button>
+        </form>
+      </div>
+
+      <!-- ===== Category breakdown ===== -->
+      <div class="card" data-reveal>
+        <div class="card-head"><h3>By category</h3></div>
+        {% set max_ct = (dashboard_counts | map(attribute='count') | max) or 1 %}
+        {% if total_images %}
+        <div class="cat-list">
+          {% for row in dashboard_counts %}
+          <div class="cat-row">
+            <div class="cat-top">
+              <span class="cat-name">{{ row.category.replace('_', ' ') }}</span>
+              <span class="cat-count">{{ row.count }}</span>
+            </div>
+            <div class="bar"><i data-pct="{{ ((row.count / max_ct) * 100)|round(0, 'floor')|int }}"></i></div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l5-5 4 4 5-5 4 4"/></svg>
+          <div>No images sorted yet. Upload a batch to see the breakdown.</div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- ===== Results (after upload) ===== -->
+    {% if results %}
+    <div class="card section" data-reveal>
+      <div class="card-head">
+        <div>
+          <h2>Latest batch</h2>
+          {% if batch_summary %}
+          <p class="hint">
+            <span class="badge ok"><span class="dot"></span>{{ batch_summary.sorted_count }} processed</span>
+            <span class="badge warn"><span class="dot"></span>{{ batch_summary.skipped_count }} skipped</span>
+            <span class="badge info"><span class="dot"></span>{{ batch_summary.total_count }} total</span>
+          </p>
+          {% endif %}
+        </div>
+        <input class="input" style="max-width:220px" placeholder="Filter results…" data-filter-input data-filter-target="#results-table" />
+      </div>
+      <div class="table-wrap">
+        <table class="data" id="results-table">
+          <thead><tr><th>File</th><th>Status</th><th>Category</th><th>Detail</th></tr></thead>
+          <tbody>
+            {% for r in results %}
+            <tr>
+              <td class="mono">{{ r.name }}</td>
+              <td>
+                {% if r.status == 'sorted' %}<span class="badge ok"><span class="dot"></span>sorted</span>
+                {% elif r.status == 'person-match' %}<span class="badge brand"><span class="dot"></span>person match</span>
+                {% elif r.status == 'duplicate' %}<span class="badge warn"><span class="dot"></span>duplicate</span>
+                {% else %}<span class="badge danger"><span class="dot"></span>skipped</span>{% endif %}
+              </td>
+              <td>{% if r.category and r.category != '-' %}<span class="badge">{{ r.category.replace('_', ' ') }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+              <td class="muted text-sm">{{ r.reason or '—' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- ===== Named people ===== -->
+    <div class="card section" data-reveal>
+      <div class="card-head">
+        <div>
+          <h2>Named people</h2>
+          <p class="hint">Save a person once from a reference photo. Future uploads that match ≥ {{ '%.2f'|format(named_person_threshold) }} are filed under their name automatically.</p>
+        </div>
+      </div>
+
+      <form method="post" action="{{ url_for('add_person_profile') }}" enctype="multipart/form-data" class="stack">
+        <div class="form-row">
+          <div class="field" style="margin:0">
+            <label for="person_name">Person name <span class="req">*</span></label>
+            <input class="input" type="text" id="person_name" name="person_name" placeholder="e.g. Alex Kim" required />
+          </div>
+          <div class="field" style="margin:0">
+            <label for="person_profile_reference">Reference photo <span class="req">*</span></label>
+            <input class="input" type="file" id="person_profile_reference" name="person_profile_reference" accept="image/*" required />
+          </div>
+        </div>
+        <button class="btn btn-primary btn-sm" type="submit" style="align-self:flex-start">Save person</button>
+      </form>
+
+      {% if named_profiles %}
+      <hr class="divider" />
+      <div class="chip-row">
+        {% for p in named_profiles %}
+        <span class="badge brand" style="padding:0.4rem 0.8rem">
+          {{ p.person_name }} · {{ p.image_count }} photo{{ '' if p.image_count == 1 else 's' }}
+        </span>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {% if named_recent_images %}
+      <hr class="divider" />
+      <h3 style="margin-bottom:0.9rem">Recent matches</h3>
+      <div class="gallery">
+        {% for img in named_recent_images %}
+        <div class="gcard">
+          <div class="img"><img src="{{ img.url }}" alt="{{ img.name }}" loading="lazy" /></div>
+          <div class="meta">
+            <div class="n">{{ img.name }}</div>
+            <div class="s"><span>{{ img.category.split(':')[-1] }}</span><span>{{ img.size_kb }} KB</span></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- ===== Recent gallery ===== -->
+    <div class="card section" data-reveal>
+      <div class="card-head"><h2>Recently sorted</h2></div>
+      {% if recent_images %}
+      <div class="gallery">
+        {% for img in recent_images %}
+        <div class="gcard">
+          <div class="img"><img src="{{ img.url }}" alt="{{ img.name }}" loading="lazy" /></div>
+          <div class="meta">
+            <div class="n">{{ img.name }}</div>
+            <div class="s"><span class="badge" style="font-size:.66rem">{{ img.category.replace('_', ' ') }}</span><span>{{ img.size_kb }} KB</span></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+        <div>Your sorted photos will appear here.</div>
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+{% endblock %}

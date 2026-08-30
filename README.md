@@ -13,6 +13,7 @@ Python + Flask web app where users upload images and CLIP AI classifies each ima
 - duplicates (near-duplicate images)
 
 ## Features
+- Professional, animated web UI (dark/light, mobile-friendly, respects `prefers-reduced-motion`)
 - Multi-file upload support
 - AI image classification using `openai/clip-vit-base-patch32`
 - Automatic folder creation inside `sorted_images/`
@@ -30,7 +31,13 @@ Python + Flask web app where users upload images and CLIP AI classifies each ima
 ## Project Structure
 - `app.py`: Flask server + upload/sorting logic
 - `model.py`: CLIP model loading and inference
-- `templates/upload.html`: Upload form + results table
+- `templates/`: Jinja templates
+  - `base.html`: shared shell (nav, flash toasts, footer)
+  - `login.html` / `register.html`: split-screen auth pages
+  - `upload.html`: workspace — drag-drop upload, stat tiles, results table, named people, recent gallery
+  - `admin.html`: admin dashboard — metrics, account management, RBAC, audit log
+- `static/css/style.css`: design system (dark/light, responsive, reduced-motion aware)
+- `static/js/main.js`: dropzone previews, scroll reveals, count-up stats, table filters
 - `uploads/`: Temporary uploaded files
 - `sorted_images/`: Final categorized output folders
 
